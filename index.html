@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Dinosaur Dash — Endless Runner</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Comic Sans MS', 'Chalkboard SE', cursive, sans-serif;
+      background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 70%, #98FB98 70%, #90EE90 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+    h1 {
+      color: #2E8B57;
+      text-shadow: 2px 2px 0 #fff;
+      margin-bottom: 8px;
+      font-size: 2rem;
+    }
+    #game-wrap {
+      position: relative;
+      border: 4px solid #2E8B57;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      background: #87CEEB;
+    }
+    canvas {
+      display: block;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    #hud {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: #fff;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.4);
+    }
+    #overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 50, 0, 0.55);
+      border-radius: 8px;
+      color: #fff;
+      text-align: center;
+      padding: 20px;
+      gap: 14px;
+    }
+    #overlay.hidden { display: none; }
+    #overlay h2 { font-size: 2.2rem; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+    #overlay p { font-size: 1.1rem; max-width: 420px; line-height: 1.5; }
+    .btn {
+      font-family: inherit;
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #fff;
+      background: #FF8C00;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 36px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #CC7000;
+      transition: transform 0.05s;
+    }
+    .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #CC7000; }
+    .btn.secondary { background: #1E90FF; box-shadow: 0 4px 0 #1565C0; }
+    .btn.secondary:active { box-shadow: 0 1px 0 #1565C0; }
+    #shop {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(20, 20, 60, 0.92);
+      border-radius: 8px;
+      color: #fff;
+      gap: 12px;
+      padding: 16px;
+    }
+    #shop.hidden { display: none; }
+    #shop h2 { font-size: 1.8rem; color: #FFD700; }
+    #shop .gems-line { font-size: 1.3rem; color: #7CFC00; font-weight: bold; }
+    .upgrade {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255,255,255,0.12);
+      border: 2px solid rgba(255,255,255,0.25);
+      border-radius: 12px;
+      padding: 10px 16px;
+      width: 90%;
+      max-width: 460px;
+    }
+    .upgrade .icon { font-size: 2rem; }
+    .upgrade .info { flex: 1; text-align: left; }
+    .upgrade .info .name { font-weight: bold; font-size: 1.1rem; }
+    .upgrade .info .desc { font-size: 0.85rem; opacity: 0.85; }
+    .upgrade .buy {
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 1rem;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 18px;
+      cursor: pointer;
+      background: #FFD700;
+      color: #5a4500;
+      white-space: nowrap;
+    }
+    .upgrade .buy:disabled { background: #666; color: #aaa; cursor: not-allowed; }
+    .upgrade .buy.maxed { background: #4caf50; color: #fff; }
+    #hint {
+      margin-top: 10px;
+      color: #2E8B57;
+      font-size: 1rem;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>🦕 Dinosaur Dash</h1>
+  <div id="game-wrap">
+    <canvas id="game" width="480" height="270"></canvas>
+    <div id="hud">
+      <span id="score">Score: 0</span>
+      <span id="gems">💎 0</span>
+    </div>
+    <div id="overlay">
+      <h2>🦕 Dinosaur Dash</h2>
+      <p>Tap, click, or press <b>Space</b> to make the dinosaur jump! Jump over rocks, collect shiny gems, and buy upgrades in the shop.</p>
+      <button class="btn" id="play-btn">▶ Play</button>
+      <button class="btn secondary" id="shop-btn">🛍 Upgrade Shop</button>
+    </div>
+    <div id="shop" class="hidden">
+      <h2>🛍 Upgrade Shop</h2>
+      <div class="gems-line" id="shop-gems">💎 0 gems</div>
+      <div id="upgrades"></div>
+      <button class="btn" id="shop-close">▶ Back to Game</button>
+    </div>
+  </div>
+  <div id="hint">Tap / Click / Space = Jump!</div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // ---------- Setup ----------
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    const GROUND_Y = H - 40;
+
+    const scoreEl = document.getElementById('score');
+    const gemsEl = document.getElementById('gems');
+    const overlay = document.getElementById('overlay');
+    const shop = document.getElementById('shop');
+    const shopGemsEl = document.getElementById('shop-gems');
+    const upgradesEl = document.getElementById('upgrades');
+
+    // ---------- Persistent state ----------
+    const SAVE_KEY = 'dinoDashSave_v1';
+    let save = { gems: 0, best: 0, upgrades: {} };
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) save = Object.assign(save, JSON.parse(raw));
+    } catch (e) { /* ignore */ }
+    function persist() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* ignore */ }
+    }
+
+    // ---------- Upgrades ----------
+    const UPGRADES = [
+      { id: 'doubleJump', icon: '🦘', name: 'Double Jump', desc: 'Jump again in mid-air!', costs: [5, 15, 30], max: 3 },
+      { id: 'magnet', icon: '🧲', name: 'Gem Magnet', desc: 'Attracts gems from farther away.', costs: [8, 20], max: 2 },
+      { id: 'shield', icon: '🛡', name: 'Shield', desc: 'Survive one crash per run.', costs: [10, 25], max: 2 },
+      { id: 'headstart', icon: '💨', name: 'Turbo Start', desc: 'Start each run a bit faster & score more.', costs: [6, 18], max: 3 }
+    ];
+    function upLevel(id) { return save.upgrades[id] || 0; }
+    function upCost(u) {
+      const lvl = upLevel(u.id);
+      if (lvl >= u.max) return null;
+      return u.costs[Math.min(lvl, u.costs.length - 1)];
+    }
+
+    function renderShop() {
+      shopGemsEl.textContent = '💎 ' + save.gems + ' gems';
+      upgradesEl.innerHTML = '';
+      UPGRADES.forEach(function (u) {
+        const lvl = upLevel(u.id);
+        const cost = upCost(u);
+        const div = document.createElement('div');
+        div.className = 'upgrade';
+        const maxed = cost === null;
+        const afford = !maxed && save.gems >= cost;
+        div.innerHTML =
+          '<div class="icon">' + u.icon + '</div>' +
+          '<div class="info"><div class="name">' + u.name + ' (Lv ' + lvl + '/' + u.max + ')</div>' +
+          '<div class="desc">' + u.desc + '</div></div>';
+        const btn = document.createElement('button');
+        btn.className = 'buy' + (maxed ? ' maxed' : '');
+        if (maxed) {
+          btn.textContent = 'MAX ✓';
+          btn.disabled = true;
+        } else {
+          btn.textContent = '💎 ' + cost;
+          btn.disabled = !afford;
+          btn.addEventListener('click', function () {
+            if (save.gems >= cost) {
+              save.gems -= cost;
+              save.upgrades[u.id] = lvl + 1;
+              persist();
+              renderShop();
+              updateHud();
+            }
+          });
+        }
+        div.appendChild(btn);
+        upgradesEl.appendChild(div);
+      });
+    }
+
+    // ---------- Game state ----------
+    let state = 'menu'; // menu | running | dead
+    let score = 0;
+    let runGems = 0;
+    let speed = 3;
+    let distance = 0;
+
+    const dino = { x: 70, y: GROUND_Y - 44, w: 44, h: 44, vy: 0, onGround: true, jumps: 0, shield: 0 };
+    let obstacles = [];
+    let gems = [];
+    let particles = [];
+    let clouds = [];
+
+    for (let i = 0; i < 5; i++) {
+      clouds.push({ x: Math.random() * W, y: 20 + Math.random() * 60, s: 0.6 + Math.random() * 0.8 });
+    }
+
+    function resetRun() {
+      score = 0;
+      runGems = 0;
+      speed = 3 + upLevel('headstart') * 0.4;
+      distance = 0;
+      obstacles = [];
+      gems = [];
+      particles = [];
+      dino.y = GROUND_Y - dino.h;
+      dino.vy = 0;
+      dino.onGround = true;
+      dino.jumps = 0;
+      dino.shield = upLevel('shield') > 0 ? upLevel('shield') : 0;
+      spawnTimer = 60;
+      gemTimer = 90;
+      updateHud();
+    }
+
+    let spawnTimer = 60;
+    let gemTimer = 90;
+
+    function updateHud() {
+      scoreEl.textContent = 'Score: ' + score;
+      gemsEl.textContent = '💎 ' + (save.gems + runGems);
+    }
+
+    // ---------- Input ----------
+    function jump() {
+      if (state !== 'running') return;
+      const maxJumps = 1 + upLevel('doubleJump');
+      if (dino.onGround || dino.jumps < maxJumps) {
+        dino.vy = -8.2;
+        dino.onGround = false;
+        dino.jumps++;
+      }
+    }
+
+    canvas.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      jump();
+    });
+    window.addEventListener('keydown', function (e) {
+      if (e.code === 'Space' || e.code === 'ArrowUp') {
+        e.preventDefault();
+        jump();
+      }
+    });
+
+    document.getElementById('play-btn').addEventListener('click', function () {
+      overlay.classList.add('hidden');
+      resetRun();
+      state = 'running';
+    });
+    document.getElementById('shop-btn').addEventListener('click', function () {
+      renderShop();
+      shop.classList.remove('hidden');
+    });
+    document.getElementById('shop-close').addEventListener('click', function () {
+      shop.classList.add('hidden');
+    });
+
+    // ---------- Spawning ----------
+    function spawnObstacle() {
+      const big = Math.random() < 0.3;
+      obstacles.push({
+        x: W + 20,
+        y: GROUND_Y - (big ? 34 : 24),
+        w: big ? 30 : 24,
+        h: big ? 34 : 24,
+        big: big
+      });
+    }
+    function spawnGem() {
+      const airborne = Math.random() < 0.6;
+      const n = 1 + Math.floor(Math.random() * 3);
+      const baseY = airborne ? GROUND_Y - 90 - Math.random() * 40 : GROUND_Y - 14;
+      for (let i = 0; i < n; i++) {
+        gems.push({
+          x: W + 30 + i * 26,
+          y: baseY + (airborne ? Math.sin(i) * 8 : 0),
+          r: 8,
+          taken: false,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    // ---------- Update ----------
+    function update() {
+      // clouds drift always
+      clouds.forEach(function (c) {
+        c.x -= 0.2 * c.s;
+        if (c.x < -60) { c.x = W + 60; c.y = 20 + Math.random() * 60; }
+      });
+
+      if (state !== 'running') return;
+
+      distance += speed;
+      score = Math.floor(distance / 10);
+
+      // difficulty ramp
+      speed = Math.min(3 + upLevel('headstart') * 0.4 + distance / 3000, 9);
+
+      // dino physics
+      dino.vy += 0.5;
+      dino.y += dino.vy;
+      if (dino.y >= GROUND_Y - dino.h) {
+        dino.y = GROUND_Y - dino.h;
+        dino.vy = 0;
+        dino.onGround = true;
+        dino.jumps = 0;
+      }
+
+      // spawn
+      spawnTimer--;
+      if (spawnTimer <= 0) {
+        spawnObstacle();
+        spawnTimer = 70 + Math.random() * 90 - Math.min(speed * 6, 30);
+      }
+      gemTimer--;
+      if (gemTimer <= 0) {
+        spawnGem();
+        gemTimer = 120 + Math.random() * 120;
+      }
+
+      // move obstacles
+      obstacles.forEach(function (o) { o.x -= speed; });
+      obstacles = obstacles.filter(function (o) { return o.x + o.w > -20; });
+
+      // move gems
+      const magnetRange = 60 + upLevel('magnet') * 70;
+      gems.forEach(function (g) {
+        g.phase += 0.1;
+        g.y += Math.sin(g.phase) * 0.3;
+        g.x -= speed;
+        // magnet
+        const dx = dino.x + dino.w / 2 - g.x;
+        const dy = dino.y + dino.h / 2 - g.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < magnetRange && dist > 1) {
+          g.x += (dx / dist) * 2.2;
+          g.y += (dy / dist) * 2.2;
+        }
+        // collect
+        if (!g.taken && dist < dino.w / 2 + g.r) {
+          g.taken = true;
+          runGems++;
+          save.gems++;
+          persist();
+          burst(g.x, g.y, '#7CFC00');
+          updateHud();
+        }
+      });
+      gems = gems.filter(function (g) { return !g.taken && g.x + g.r > -20; });
+
+      // collisions
+      const d = { x: dino.x + 6, y: dino.y + 6, w: dino.w - 12, h: dino.h - 10 };
+      for (const o of obstacles) {
+        if (d.x < o.x + o.w && d.x + d.w > o.x && d.y < o.y + o.h && d.y + d.h > o.y) {
+          if (dino.shield > 0) {
+            dino.shield--;
+            o.x = -100; // remove obstacle
+            burst(o.x + o.w / 2, o.y, '#1E90FF');
+          } else {
+            die();
+          }
+          break;
+        }
+      }
+
+      // particles
+      particles.forEach(function (p) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life--;
+      });
+      particles = particles.filter(function (p) { return p.life > 0; });
+
+      updateHud();
+    }
+
+    function burst(x, y, color) {
+      for (let i = 0; i < 10; i++) {
+        particles.push({
+          x: x, y: y,
+          vx: (Math.random() - 0.5) * 4,
+          vy: -Math.random() * 3 - 1,
+          life: 30,
+          color: color,
+          size: 2 + Math.random() * 3
+        });
+      }
+    }
+
+    function die() {
+      state = 'dead';
+      if (score > save.best) { save.best = score; persist(); }
+      const earned = runGems;
+      overlay.innerHTML =
+        '<h2>💥 Game Over!</h2>' +
+        '<p>Score: <b>' + score + '</b><br>Best: <b>' + save.best + '</b><br>Gems collected: <b>💎 ' + earned + '</b></p>' +
+        '<button class="btn" id="retry-btn">↻ Play Again</button>' +
+        '<button class="btn secondary" id="shop-btn2">🛍 Spend Gems</button>';
+      overlay.classList.remove('hidden');
+      document.getElementById('retry-btn').addEventListener('click', function () {
+        overlay.classList.add('hidden');
+        resetRun();
+        state = 'running';
+      });
+      document.getElementById('shop-btn2').addEventListener('click', function () {
+        renderShop();
+        shop.classList.remove('hidden');
+      });
+    }
+
+    // ---------- Render ----------
+    function drawSky() {
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#87CEEB');
+      grad.addColorStop(0.7, '#E0F6FF');
+      grad.addColorStop(0.7, '#98FB98');
+      grad.addColorStop(1, '#90EE90');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawClouds() {
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      clouds.forEach(function (c) {
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y, 22 * c.s, 10 * c.s, 0, 0, Math.PI * 2);
+        ctx.ellipse(c.x + 16 * c.s, c.y + 3 * c.s, 16 * c.s, 8 * c.s, 0, 0, Math.PI * 2);
+        ctx.ellipse(c.x - 16 * c.s, c.y + 3 * c.s, 14 * c.s, 7 * c.s, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function drawGround() {
+      ctx.fillStyle = '#3CB371';
+      ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+      ctx.fillStyle = '#2E8B57';
+      const offset = distance % 24;
+      for (let x = -offset; x < W; x += 24) {
+        ctx.fillRect(x, GROUND_Y, 12, 4);
+      }
+    }
+
+    function drawDino() {
+      const x = dino.x, y = dino.y, w = dino.w, h = dino.h;
+      // body
+      ctx.fillStyle = '#4CAF50';
+      ctx.beginPath();
+      ctx.ellipse(x + w / 2, y + h * 0.55, w * 0.42, h * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // head
+      ctx.beginPath();
+      ctx.ellipse(x + w * 0.78, y + h * 0.28, w * 0.22, h * 0.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // snout
+      ctx.fillRect(x + w * 0.85, y + h * 0.25, w * 0.18, h * 0.12);
+      // eye
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(x + w * 0.82, y + h * 0.22, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.arc(x + w * 0.83, y + h * 0.22, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      // legs
+      ctx.fillStyle = '#388E3C';
+      const legSwing = dino.onGround ? Math.sin(distance * 0.3) * 4 : 0;
+      ctx.fillRect(x + w * 0.25 + legSwing, y + h * 0.8, 7, h * 0.25);
+      ctx.fillRect(x + w * 0.55 - legSwing, y + h * 0.8, 7, h * 0.25);
+      // tail
+      ctx.fillStyle = '#4CAF50';
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.1, y + h * 0.5);
+      ctx.lineTo(x - 12, y + h * 0.35);
+      ctx.lineTo(x + w * 0.15, y + h * 0.65);
+      ctx.fill();
+      // spots
+      ctx.fillStyle = '#81C784';
+      ctx.beginPath();
+      ctx.arc(x + w * 0.4, y + h * 0.5, 4, 0, Math.PI * 2);
+      ctx.arc(x + w * 0.6, y + h * 0.6, 3, 0, Math.PI * 2);
+      ctx.fill();
+      // shield bubble
+      if (dino.shield > 0) {
+        ctx.strokeStyle = 'rgba(30,144,255,0.8)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x + w / 2, y + h / 2, w * 0.75, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    function drawObstacle(o) {
+      ctx.fillStyle = '#8D6E63';
+      ctx.beginPath();
+      ctx.moveTo(o.x, o.y + o.h);
+      ctx.lineTo(o.x + o.w * 0.3, o.y);
+      ctx.lineTo(o.x + o.w * 0.7, o.y);
+      ctx.lineTo(o.x + o.w, o.y + o.h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#A1887F';
+      ctx.beginPath();
+      ctx.moveTo(o.x + o.w * 0.3, o.y);
+      ctx.lineTo(o.x + o.w * 0.5, o.y + o.h * 0.4);
+      ctx.lineTo(o.x + o.w * 0.7, o.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawGem(g) {
+      ctx.save();
+      ctx.translate(g.x, g.y);
+      const pulse = 1 + Math.sin(g.phase * 2) * 0.1;
+      ctx.scale(pulse, pulse);
+      ctx.fillStyle = '#7CFC00';
+      ctx.strokeStyle = '#33AA00';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -g.r);
+      ctx.lineTo(g.r * 0.8, 0);
+      ctx.lineTo(0, g.r);
+      ctx.lineTo(-g.r * 0.8, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.beginPath();
+      ctx.moveTo(0, -g.r * 0.6);
+      ctx.lineTo(g.r * 0.35, -g.r * 0.1);
+      ctx.lineTo(0, g.r * 0.1);
+      ctx.lineTo(-g.r * 0.35, -g.r * 0.1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawParticles() {
+      particles.forEach(function (p) {
+        ctx.globalAlpha = p.life / 30;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    function render() {
+      drawSky();
+      drawClouds();
+      drawGround();
+      obstacles.forEach(drawObstacle);
+      gems.forEach(drawGem);
+      drawDino();
+      drawParticles();
+    }
+
+    // ---------- Loop ----------
+    function loop() {
+      update();
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    resetRun();
+    state = 'menu';
+    loop();
+  })();
+  </script>
+</body>
+</html>
