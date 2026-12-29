@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-9 -4 151 66">
+<defs>
+ <linearGradient id="ice" x2="0" y2="100%">
+  <stop stop-color="#fff"/><stop offset=".56" stop-color="#fffde7"/><stop offset=".56" stop-color="#ffebce"/><stop offset=".91" stop-color="#ffebce"/><stop offset=".91" stop-color="#eebcd0"/>
+ </linearGradient>
+ <linearGradient id="gold" x2="0" y2="100%">
+  <stop stop-color="#fff492"/><stop offset=".1" stop-color="#fff492"/><stop offset=".1" stop-color="#ffdc36"/><stop offset=".55" stop-color="#ffcf18"/><stop offset=".55" stop-color="#ffac14"/><stop offset=".87" stop-color="#ff8c17"/><stop offset=".87" stop-color="#ff6332"/>
+ </linearGradient>
+ <path id="e" d="M0 0H16V5H6V8H15V13H6V17H16V22H0Z"/>
+ <path id="s" d="M3 0H16V5H6V8H14V9H16V11H17V19H16V21H14V22H0V17H11V14H3V13H1V11H0V3H1V1H3Z"/>
+ <path id="d" fill-rule="evenodd" d="M0 0H13V1H15V3H17V19H15V21H13V22H0ZM6 5V17H11V5Z"/>
+ <g id="first">
+  <use xlink:href="#e"/><path transform="translate(18)" d="M0 0H6L12 11V0H18V22H12L6 11V22H0Z"/>
+  <use xlink:href="#d" x="38"/><path d="M57 0H63V17H72V22H57Z"/>
+  <use xlink:href="#e" x="74"/><use xlink:href="#s" x="92"/><use xlink:href="#s" x="111"/>
+ </g>
+ <g id="second" transform="translate(18 25) scale(1.38)">
+  <path fill-rule="evenodd" d="M0 0H15V1H17V3H18V12H17V14H14L19 22H12L8 15H6V22H0ZM6 5V10H12V5Z"/>
+  <path d="M21 0H28V22H21Z"/><use xlink:href="#d" x="30"/><use xlink:href="#e" x="49"/>
+  <path d="M-14 3H-2V6H-14ZM-20 9H-2V12H-20ZM-11 15H-2V18H-11ZM67 3H80V6H67ZM67 9H76V12H67ZM67 15H72V18H67Z"/>
+ </g>
+ <g id="all"><use xlink:href="#first"/><use xlink:href="#second"/></g>
+</defs>
+<g transform="translate(10 0) skewX(-11)" stroke-linejoin="round">
+ <g stroke="#191332" stroke-width="4" fill="#191332">
+  <use xlink:href="#all" y="4"/><use xlink:href="#all" y="2"/><use xlink:href="#all"/>
+ </g>
+ <use xlink:href="#all" y="2.6" fill="#a22c50"/>
+ <use xlink:href="#all" y="1.3" fill="#4a2044"/>
+ <use xlink:href="#first" fill="url(#ice)"/>
+ <use xlink:href="#second" fill="url(#gold)"/>
+</g></svg>

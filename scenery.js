@@ -1,0 +1,448 @@
+// Low-resolution scenery is painted in whole pixels, then scaled by the browser.
+const routes = [
+  {
+    name: 'Sunset Pass',
+    sky: ['#653eac', '#f96479', '#ffbd55', '#fff193'],
+    sun: '#fff69d',
+    ridges: ['#ee908a', '#ae5b91', '#663d86'],
+    light: '#ffc796',
+    ground: ['#753e76', '#9e4e71'],
+    road: ['#433963', '#493d6a'],
+    tree: ['#211c49', '#352558', '#b35472'],
+  },
+  {
+    name: 'Coral Coast',
+    sky: ['#227ed0', '#42d3ed', '#fff4ba', '#fff5cb'],
+    sun: '#fffbd1',
+    ridges: ['#76c9d4', '#52abbc', '#357e97'],
+    light: '#e7ffec',
+    ground: ['#efad6b', '#ffcc7c'],
+    road: ['#505579', '#565d80'],
+    tree: ['#133958', '#0c746e', '#4fce85'],
+  },
+  {
+    name: 'Cactus Canyon',
+    sky: ['#9e406c', '#ff8454', '#ffcb63', '#ffebb1'],
+    sun: '#fff9c6',
+    ridges: ['#f29a58', '#cf5d4c', '#8c374d'],
+    light: '#ffad56',
+    ground: ['#b04538', '#e46438'],
+    road: ['#52344d', '#5c3853'],
+    tree: ['#37203f', '#614055', '#fe994a'],
+  },
+  {
+    name: 'Midnight Summit',
+    sky: ['#10143d', '#3a2a82', '#b259be', '#ff92b5'],
+    sun: '#edffff',
+    ridges: ['#8056a3', '#533183', '#331f62'],
+    light: '#cebdef',
+    ground: ['#695bac', '#8775c9'],
+    road: ['#232349', '#2d2952'],
+    tree: ['#121332', '#2d275e', '#9f8afc'],
+  },
+];
+const noise = (n) => Math.abs(Math.sin(n * 71.37 + 3) * 13579.123) % 1;
+
+class Scenery {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d', { alpha: false });
+  }
+  region(i) {
+    return routes[i % routes.length].name;
+  }
+
+  draw(ride, area) {
+    const canvas = this.canvas;
+    const screen = this.ctx;
+    const aspect = innerWidth / innerHeight;
+    const H = Math.round(Math.min(520, Math.max(270, 210 / aspect)));
+    const W = Math.round(aspect * H);
+    const horizon = Math.round(H * 0.415),
+      depth = Math.round(H * 0.445);
+    const lane = Math.min(H * 0.36, W * 0.31);
+    const unit = Math.min(H / 270, W / 275);
+    const index = area % routes.length,
+      colors = routes[index];
+    const distance = ride.distance;
+    const mid = W / 2 - ride.x * lane * 0.085;
+    const curve = Math.sin(distance * 0.021) * Math.min(W * 0.25, H * 0.48);
+    const center = (k) => mid + curve * (1 - k) ** 2;
+    const scale = (z) => 12 / (12 + z);
+    const yAt = (k) => horizon + depth * k;
+    let ctx = screen;
+    function rect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+    }
+    function oval(x, y, rx, ry, color) {
+      for (let j = -Math.floor(ry); j <= ry; j++) {
+        const half = Math.round(rx * Math.sqrt(1 - (j / ry) ** 2));
+        rect(x - half, y + j, 2 * half + 1, 1, color);
+      }
+    }
+
+    // Cache the wide panorama. Its position follows the bends in the road.
+    if (canvas.width !== W || canvas.height !== H || this.index !== index) {
+      this.index = index;
+      canvas.width = W;
+      canvas.height = H;
+      const sky = (this.sky = document.createElement('canvas'));
+      sky.width = W * 2;
+      sky.height = horizon + 1;
+      ctx = sky.getContext('2d');
+      const gradient = ctx.createLinearGradient(0, 0, 0, horizon);
+      colors.sky.forEach((c, i) => gradient.addColorStop(i / 3, c));
+      rect(0, 0, W * 2, horizon + 1, gradient);
+      const sunX = W * 1.12;
+      oval(sunX, horizon * 0.55, H * 0.092, H * 0.092, colors.sun);
+      if (index === 3) {
+        for (let i = 0; i < W; i++) rect(noise(i) * W * 2, noise(i + 9) * horizon * 0.7, 1, 1, '#ffffffaa');
+      }
+      for (let i = 0; i < 36; i++) {
+        const x = noise(i + 47) * W * 2,
+          y = noise(i + 56) * horizon * 0.64;
+        for (let j = 0; j < 10; j++) {
+          rect(
+            x + noise(i * j + 1) * 45,
+            y + noise(i * 3 + j) * 8,
+            noise(i + j) * 30,
+            noise(j) * 3,
+            colors.light + '70',
+          );
+        }
+      }
+      for (let layer = 0; layer < 3; layer++) {
+        let prev = 0;
+        for (let x = 0; x < W * 2; x++) {
+          const t = (x / H) * (9 + layer * 2) + layer * 24;
+          const ridge =
+            Math.sin(t) + 0.36 * Math.sin(3 * t) + 0.18 * Math.cos(8 * t) + 0.06 * Math.sin(19 * t);
+          let height = (1.55 + ridge) * [0.058, 0.046, 0.026][layer];
+          if (index === 1) height *= 0.52;
+          if (index === 2) height = Math.min(height, 0.115 - layer * 0.02) + 0.04 * Math.floor(height * 9);
+          const y = Math.floor(horizon * (0.88 + layer * 0.05) - H * height - noise(x) * 2);
+          rect(x, y, 1, horizon - y + 1, colors.ridges[layer]);
+          if (prev > y && layer !== 2) {
+            rect(x, y, 1, 1 + noise(x) * height * 55, colors.light);
+          }
+          if (layer === 0 && index !== 2 && y < horizon * 0.56)
+            rect(x, y, 1, (horizon * 0.56 - y) * noise(x) * 0.8, colors.sun);
+          prev = y;
+        }
+      }
+      if (index !== 2) {
+        rect(0, horizon * 0.91, W * 2, horizon * 0.1, index === 1 ? '#19aabf' : colors.ridges[1]);
+        for (let i = 0; i < W; i++) {
+          const x = noise(i) * W * 2;
+          rect(
+            x,
+            horizon * (0.91 + 0.1 * noise(i + 9)),
+            noise(i + 3) * 16,
+            1,
+            Math.abs(x - sunX) < H * 0.16 ? colors.sun : colors.light + '88',
+          );
+        }
+      }
+      ctx = screen;
+    }
+    screen.drawImage(this.sky, Math.round(-W * 0.5 + curve * 0.45), 0);
+
+    // Invert the perspective projection for each scanline of road.
+    for (let y = horizon + 1; y < H; y++) {
+      const k = (y - horizon) / depth,
+        half = lane * k * 1.5,
+        x = center(k);
+      const track = distance + 12 / k - 12;
+      const band = Math.floor(track / 3) % 2;
+      rect(0, y, W, 1, colors.ground[Math.floor(track / 9) % 2]);
+      rect(x - half * 1.11, y, half * 2.22, 1, band ? '#f75b49' : '#fff4d5');
+      rect(x - half * 1.03, y, half * 2.06, 1, colors.road[band]);
+      for (const sign of [-1, 1]) {
+        rect(x + half * sign - half * 0.012, y, half * 0.024, 1, '#ffd85a');
+        if (track % 6 < 3) rect(x + (half * sign) / 3 - half * 0.012, y, half * 0.024, 1, '#fff0d9');
+        const stripe = noise(Math.floor(track) * sign);
+        rect(x + sign * (1.16 + stripe) * half, y, k * 11, 1, colors.ground[1 - (Math.floor(track / 9) % 2)]);
+      }
+    }
+
+    function tree(x, y, s, kind) {
+      const [dark, light, edge] = colors.tree;
+      const box = (a, b, w, h, c) => rect(x + a * s, y - b * s, w * s, h * s, c);
+      if (index === 2) {
+        box(-5, 87, 10, 87, dark);
+        box(-5, 86, 3, 82, light);
+        for (const side of [-1, 1]) {
+          const h = 35 + side * 9;
+          box(side * 15 - 4, h + 24, 8, 26, dark);
+          box(side * 15 - 4, h + 23, 2, 22, light);
+          box(side > 0 ? 4 : -16, h + 2, 12, 8, dark);
+          box(side * 15 - 4, h + 24, 6, 2, edge);
+        }
+      } else if (index === 1) {
+        for (let i = 0; i < 30; i++) box(-4 + Math.sin(i * 0.07) * 10, i * 3, 7, 4, i % 3 ? dark : light);
+        for (let j = 0; j < 10; j++) {
+          for (let i = 0; i < 18; i++) {
+            const a = j * 1.9 + kind;
+            box(
+              8 + Math.cos(a) * i * 2.7,
+              87 + Math.sin(a) * i * 1.7 - i * i * 0.08,
+              6,
+              3 + Math.sin(i / 6) * 6,
+              j % 3 ? light : dark,
+            );
+            box(8 + Math.cos(a) * i * 2.7, 87 + Math.sin(a) * i * 1.7 - i * i * 0.08, 5, 1, edge);
+          }
+        }
+      } else {
+        box(-3, 48, 6, 48, dark);
+        for (let i = 0; i < 4; i++) {
+          for (let j = 0; j < 14; j++) {
+            const w = (j + 1) * (0.78 + i * 0.33) + noise(j + kind) * 3;
+            const h = 108 - i * 19 - j * 3;
+            box(-w, h, w * 2, 4, dark);
+            box(-w, h, w * (0.3 + noise(j) * 0.6), 3, light);
+            if (j % 3 === 1) box(-w, h, w * 0.3, 1, edge);
+          }
+        }
+      }
+    }
+
+    for (let i = 16; i >= -1; i--) {
+      const id = Math.floor(distance / 6) + i,
+        z = id * 6 - distance;
+      if (z < -4) continue;
+      const k = scale(z),
+        s = k * unit;
+      for (const sign of [-1, 1]) {
+        const x = center(k) + sign * lane * k * 1.71,
+          y = yAt(k);
+        const seed = noise(id * sign + 13);
+        const tx = x + sign * lane * k * (0.36 + seed * 1.6);
+        if (seed > 0.21 && tx > -70 * s && tx < W + 70 * s) tree(tx, y, s * (0.7 + seed), id);
+        rect(x - 2 * s, y - 15 * s, 4 * s, 15 * s, '#221b40');
+        rect(x - 2 * s, y - 15 * s, 4 * s, 9 * s, '#fff4dc');
+        rect(x - 2 * s, y - 13 * s, 4 * s, 3 * s, '#ff553a');
+      }
+    }
+
+    const playerX = mid + ride.x * lane;
+    const floor = yAt(1);
+    // Sprite drawing coordinates use the centre of the base as the origin.
+    function at(x, y, s) {
+      return (a, b, w, h, c) => rect(x + a * s, y + b * s, w * s, h * s, c);
+    }
+    function object(obj) {
+      const z = obj.at - distance,
+        k = scale(z),
+        s = k * unit;
+      const x = center(k) + lane * obj.lane * k,
+        y = yAt(k),
+        box = at(x, y, s);
+      const dark = '#1b1534',
+        white = '#fff6dc';
+      if (obj.type === 'coin') {
+        oval(x, y, 8 * s, 2 * s, '#23173f88');
+        const cy = y - (23 + Math.sin(distance * 0.45 + obj.at) * 2) * s;
+        oval(x, cy, 10 * s, 11 * s, '#973746');
+        oval(x, cy - s, 9 * s, 10 * s, '#ffe04b');
+        oval(x, cy - s, 6 * s, 7 * s, '#eb8413');
+        oval(x, cy, 5 * s, 6 * s, '#ffbd12');
+        rect(x - 2 * s, cy - 4 * s, 3 * s, 8 * s, '#fff6b8');
+        rect(x - 7 * s, cy - 7 * s, 5 * s, 2 * s, white);
+      } else if (obj.type === 'van') {
+        box(-32, -7, 64, 7, dark);
+        box(-29, -54, 58, 51, dark);
+        box(-26, -57, 52, 4, dark);
+        box(-27, -52, 54, 44, '#e24b36');
+        box(-25, -55, 50, 24, '#ff8644');
+        box(-24, -49, 48, 20, dark);
+        box(-22, -47, 44, 16, '#3b3a68');
+        for (let i = 0; i < 16; i++) box(-8 - i, -47 + i, 7, 1, '#68618a');
+        box(-2, -49, 4, 22, dark);
+        box(-26, -26, 52, 3, '#ffae46');
+        box(-7, -17, 14, 6, white);
+        box(-25, -9, 50, 3, '#9b6681');
+        for (const side of [-1, 1]) {
+          box(side * 30 - 3, -40, 6, 9, dark);
+          box(side * 20 - 5, -10, 10, 10, dark);
+          box(side * 21 - 4, -20, 8, 7, '#ad1c39');
+          box(side * 21 - 3, -19, 6, 3, '#ffed90');
+        }
+      } else if (obj.type === 'cone') {
+        box(-18, -5, 36, 5, dark);
+        box(-16, -7, 32, 4, '#ff5526');
+        for (let i = 0; i < 13; i++) {
+          box(-i - 3, -32 + i * 2, i * 2 + 6, 3, dark);
+        }
+        for (let i = 0; i < 13; i++) {
+          box(-i - 1, -31 + i * 2, i * 2 + 2, 3, i % 5 > 2 ? white : '#ff5526');
+          box(-i - 1, -31 + i * 2, 2, 2, '#ffb040');
+        }
+      } else {
+        for (const dx of [-26, 21]) box(dx, -30, 5, 30, dark);
+        box(-34, -26, 68, 19, dark);
+        box(-32, -24, 64, 15, white);
+        for (let i = 0; i < 4; i++)
+          for (let j = 0; j < 14; j++) box(-25 + i * 16 - j * 0.5, -24 + j, 8, 1, '#f34430');
+      }
+    }
+    const items = ride.objects.slice().sort((a, b) => b.at - a.at);
+    for (const obj of items) if (obj.at >= distance || (obj.type !== 'van' && ride.air)) object(obj);
+    oval(playerX, floor, lane * 0.23, unit * 4, '#1a1439aa');
+    // Keep an approaching hazard visible through the rider. At the safe
+    // takeoff point a pair of chevrons signals when to hop or swerve.
+    const threat = items.findLast(
+      (obj) =>
+        obj.type !== 'coin' &&
+        obj.at >= distance &&
+        obj.at - distance < 21 &&
+        Math.abs(obj.lane - ride.x) < 0.5,
+    );
+    const riderScale = unit * 0.93;
+    const riderY = floor - ride.height * unit * 36;
+    if (threat && ride.height < 0.55) {
+      const van = threat.type === 'van';
+      const seconds = (threat.at - distance) / ride.speed;
+      if ((van && seconds < 0.95) || (!van && seconds < 0.61)) {
+        const cue = at(playerX, riderY - riderScale * 90, riderScale);
+        const row = items.filter((o) => o.at === threat.at && o.type !== 'coin');
+        const openings = [-1, 0, 1].filter((l) => !row.some((o) => o.lane === l));
+        if (!openings.length) openings.push(row.find((o) => o.type === 'barrier').lane);
+        for (const outline of [1, 0]) {
+          for (const dir of [-1, 1]) {
+            if (van && !openings.some((l) => Math.sign(l - threat.lane) === dir)) continue;
+            for (let j = 0; j < 8; j++) {
+              const color = outline ? '#1b1534' : '#ffeb38';
+              if (van) {
+                for (const sign of [-1, 1])
+                  cue(dir * (13 - j) - outline, sign * j - outline, 4 + outline * 2, 2 + outline * 2, color);
+              } else {
+                for (const offset of [0, 8])
+                  cue(dir * j - outline, offset + j - outline, 2 + outline * 2, 5 + outline * 2, color);
+              }
+            }
+          }
+        }
+      }
+      // Draw the rider as one translucent layer to preserve solid pixel edges.
+      const ghost = (this.ghost ??= document.createElement('canvas'));
+      if (ghost.width !== W || ghost.height !== H) {
+        ghost.width = W;
+        ghost.height = H;
+      }
+      ctx = ghost.getContext('2d');
+      ctx.clearRect(0, 0, W, H);
+      this.cyclist(at(playerX, riderY, riderScale), ride);
+      ctx = screen;
+      ctx.globalAlpha = 0.48;
+      ctx.drawImage(ghost, 0, 0);
+      ctx.globalAlpha = 1;
+    } else {
+      this.cyclist(at(playerX, riderY, riderScale), ride);
+    }
+    for (const obj of items) if (obj.at < distance && (obj.type === 'van' || !ride.air)) object(obj);
+    for (const p of ride.particles) {
+      for (let i = 0; i < 10; i++) {
+        const a = (i * Math.PI) / 5,
+          r = unit * (9 + 90 * p.age);
+        rect(
+          mid + p.lane * lane + Math.cos(a) * r,
+          floor - 28 * unit + Math.sin(a) * r - 55 * p.age * unit,
+          2 * unit,
+          2 * unit,
+          i % 2 ? '#fffbb0' : '#ffb01c',
+        );
+      }
+    }
+  }
+
+  cyclist(box, ride) {
+    const ink = '#15132d',
+      white = '#fff4d7',
+      red = '#f52436',
+      shadow = '#981435';
+    const lean = Math.max(-1, Math.min(1, ride.lane - ride.x));
+    const phase = ride.distance * 0.85;
+    const sway = Math.round(Math.sin(phase) * 1.5 + lean * 7);
+    // Tyre, rim, seat stays and crank.
+    box(-3, -34, 6, 32, ink);
+    box(-2, -2, 4, 2, ink);
+    box(-1, -30, 2, 27, '#494066');
+    box(-2, -25, 1, 21, '#b49bad');
+    for (let i = 0; i < 14; i++) {
+      for (const side of [-1, 1]) box(side * (3 + i * 0.15) - 1, -12 - i * 1.65, 2, 3, red);
+    }
+    box(-5, -33, 10, 4, ink);
+    box(-2, -32, 4, 2, '#ff5835');
+    for (const side of [-1, 1]) {
+      const dy = Math.round(6 * side * Math.cos(phase));
+      const x = side * 8 + sway * 0.4;
+      box(x - 4, -38, 8, 16 + dy, ink);
+      box(x - 3, -34, 6, 11 + dy, '#b85045');
+      box(x - 2, -30, 4, 7 + dy, '#f49158');
+      box(x - 3, -24 + dy, 6, 10, ink);
+      box(x - 2, -24 + dy, 4, 7, white);
+      box(x - 2, -22 + dy, 4, 1, red);
+      box(x - 4, -19 + dy, 8, 6, ink);
+      box(x - 3, -18 + dy, 6, 3, white);
+      box(x - 2, -15 + dy, 4, 1, '#9182a2');
+    }
+    // Pixel sprite of the jersey, shorts and helmet, mirrored about the spine.
+    const palette = {
+      x: ink,
+      b: '#2c234d',
+      s: shadow,
+      r: red,
+      h: '#ff6942',
+      w: white,
+      g: '#c294a3',
+      t: '#f49459',
+      a: '#b55244',
+    };
+    const rows = [
+      'xxxxx',
+      'wwwwwxx',
+      'rrxrrhwx',
+      'rrxrrrhwx',
+      'srxrsxrrx',
+      'ssrssxsrx',
+      'xxxxxxxgx',
+      'bbbbxxxx',
+      'xxxxxxax',
+      'aaaaax',
+      'ssssssssx',
+      'rrrrrrrrssxxx',
+      'rrrrrrrrrrrhhxx',
+      'hrrrrrrrrrrrrhhx',
+      'rrrrrrrrrrrsrrrrx',
+      'rrrrrrrrrrrsrrrrx',
+      'sssssssssssxrrrrx',
+      'wwwwwwwwwwwxwwwwwx',
+      'gggggggggggxgggggx',
+      'rrrrrrrrrrsxssrssx',
+      'rrrrrrrrrrsxattttx',
+      'srrrrrrrrrsxattttx',
+      'ssrrrrrrrssx attax',
+      'sssssssssssx attax',
+      'xxxxxxxxxxxx aaaax',
+      'bbbbbbbbbbxx xxxx',
+      'bbbbbbbbbbbx xxxx',
+      'bbbbbbbbbbbx',
+      'xbbbbbbbbbbx',
+      'xxbbbbbbbbbx',
+      'xxxxbbbbbbbx',
+      'xx xxxxxxxx',
+      '    xxxxxxx',
+    ];
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      for (let j = 0; j < row.length; j++) {
+        const color = palette[row[j]];
+        if (!color) continue;
+        const x = sway * (1 - i * 0.017);
+        for (const dir of [-1, 1]) box(x + j * dir, -71 + i * 1.24, 1.15, 1.55, color);
+      }
+    }
+  }
+}
