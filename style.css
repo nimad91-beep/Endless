@@ -191,9 +191,6 @@ nav button {
 #stats:not([hidden]) ~ nav #full {
   display: none;
 }
-#bestBox:has(+ #stats:not([hidden])) {
-  display: none;
-}
 #region {
   position: absolute;
   left: 50%;
@@ -331,14 +328,14 @@ canvas {
 }
 #directions {
   display: flex;
-  gap: .45em;
+  gap: 0.45em;
 }
 #directions button {
   white-space: nowrap;
   color: var(--ink);
   background: var(--gold);
-  padding: .18em .5em;
-  gap: .35em;
+  padding: 0.18em 0.5em;
+  gap: 0.35em;
 }
 #directions b {
   font-weight: normal;
@@ -351,12 +348,190 @@ canvas {
   background: #68ffc1;
 }
 #timer {
-  margin-top: .35em;
+  margin-top: 0.35em;
   background: var(--ink);
-  padding: .08em;
+  padding: 0.08em;
 }
 #timer div {
-  height: .18em;
+  height: 0.18em;
   background: var(--cream);
   transform-origin: left;
+}
+
+/* Wallet and upgrade shop */
+header {
+  gap: 0.6em;
+}
+nav {
+  margin-left: auto;
+}
+#openShop {
+  pointer-events: auto;
+}
+#bestBox:has(~ #stats:not([hidden])),
+#openShop:has(~ #stats:not([hidden])) {
+  display: none;
+}
+.coin {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  border: 0.1em solid #ffe240;
+  box-shadow:
+    inset 0.1em 0.1em #f58b15,
+    0 0.11em #ca5b26;
+  background: #ffba18;
+}
+.coin::before {
+  content: '';
+  display: block;
+  width: 0.15em;
+  height: 0.48em;
+  background: #fffabb;
+  margin: 0.15em auto;
+}
+#openShop .coin {
+  font-size: 1.44em;
+}
+#shopAfter {
+  padding: 0.3em 0.6em;
+  gap: 0.38em;
+}
+#boosts {
+  position: absolute;
+  bottom: max(1em, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  color: #68ffc1;
+  background: #191432eb;
+  padding: 0.23em 0.65em;
+  border-radius: 0.3em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+dialog:has(#store:not([hidden])) {
+  width: min(94vw, 22em);
+  max-width: none;
+  padding: 0.75em 0.95em;
+  font-size: clamp(18px, min(5.1vw, 3.08vh), 30px);
+}
+.balance {
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+  justify-content: center;
+  text-transform: uppercase;
+}
+#store h3 {
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #baa3ff;
+  font: inherit;
+  margin: 0.65em 0 0.25em;
+}
+.item {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 2em 1fr 4.1em;
+  gap: 0.5em;
+  padding: 0.48em;
+  margin-top: 0.25em;
+  background: #382c60;
+  border-radius: 0.3em;
+  text-align: left;
+  line-height: 1;
+}
+.item svg {
+  width: 2em;
+  height: 2em;
+}
+.item strong {
+  font-weight: normal;
+  font-size: 1.16em;
+}
+.item small {
+  display: block;
+  color: #e3dcff;
+  font-size: 0.88em;
+}
+.item button {
+  margin: 0;
+  gap: 0.36em;
+  color: var(--ink);
+  height: 2.15em;
+  background: #ffda35;
+}
+.item button .coin {
+  border-color: #fff18b;
+  outline: 1px solid #d97419;
+}
+.item button:disabled {
+  color: #d3cae6;
+  background: #292048;
+  cursor: default;
+  transform: none;
+  filter: none;
+}
+.item button.owned {
+  color: #68ffc1;
+  border-color: #68ffc1;
+}
+#notice {
+  color: #68ffc1;
+  font-size: 0.9em;
+  margin-top: 0.6em;
+}
+#notice:empty {
+  display: none;
+}
+@media (max-width: 430px) {
+  header {
+    gap: 0.4em;
+  }
+  .badge {
+    padding-inline: 0.5em;
+  }
+  #stats {
+    gap: 0.7em;
+  }
+}
+
+@media (max-height: 555px) and (min-aspect-ratio: 3/2) {
+  dialog:has(#store:not([hidden])) {
+    width: min(94vw, 42em);
+    font-size: clamp(16px, 4.5vh, 20px);
+  }
+  #store {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 0.8em;
+  }
+  .balance,
+  #notice {
+    grid-column: span 2;
+  }
+  #permanent,
+  #temporary {
+    grid-row: 3;
+  }
+  dialog:has(#store:not([hidden])) #home {
+    display: inline-flex;
+    margin-left: 1em;
+  }
+  dialog:has(#store:not([hidden])) #confirm {
+    display: inline-flex;
+  }
+}
+@media (max-height: 640px) and (max-aspect-ratio: 3/2) {
+  dialog:has(#store:not([hidden])) {
+    font-size: 16px;
+    padding: 0.6em;
+  }
+  .item {
+    padding: 0.38em;
+  }
 }

@@ -77,7 +77,8 @@ class Scenery {
     const sweep = Math.min(W * 1.18, H * 1.9);
     const split = !ride.direction && approach > 0;
     const center = (k, dir = ride.direction) =>
-      mid + (curve + sweep * exit ** 2 * (ride.lastTurn?.dir ?? 0)) * (1 - k) ** 2 +
+      mid +
+      (curve + sweep * exit ** 2 * (ride.lastTurn?.dir ?? 0)) * (1 - k) ** 2 +
       dir * sweep * approach * turnK * Math.max(0, 1 - k / turnK) ** 1.55;
     let ctx = screen;
     function rect(x, y, w, h, color) {
@@ -175,7 +176,7 @@ class Scenery {
         for (const sign of [-1, 1]) {
           const side = sign < 0 ? x : end;
           rect(side + half * sign - half * 0.012, y, half * 0.024, 1, '#ffd85a');
-          if (track % 6 < 3) rect(side + half * sign / 3, y, half * 0.024, 1, '#fff0d9');
+          if (track % 6 < 3) rect(side + (half * sign) / 3, y, half * 0.024, 1, '#fff0d9');
           const stripe = noise(Math.floor(track) * sign);
           if (!fork || merged || sign * (side - center(k)) > 0)
             rect(side + sign * (1.16 + stripe) * half, y, k * 11, 1, colors.ground[1 - ground]);
@@ -188,7 +189,7 @@ class Scenery {
       }
       if (track >= ride.turnAt && track < ride.turnAt + 0.7) {
         for (let i = -9; i < 9; i++)
-          rect(center(k) + i * half / 9, y, half / 9 + 1, 1, i % 2 ? '#fff6db' : '#241c46');
+          rect(center(k) + (i * half) / 9, y, half / 9 + 1, 1, i % 2 ? '#fff6db' : '#241c46');
       }
     }
 
@@ -262,7 +263,12 @@ class Scenery {
       const z = obj.at - distance,
         k = scale(z),
         s = k * unit;
-      const x = center(k) + lane * obj.lane * k,
+      const gap = ride.x - obj.lane;
+      const pull =
+        obj.type === 'coin' && ride.coinReach > 1 && Math.abs(gap) <= ride.coinReach
+          ? Math.min(1, Math.max(0, (8 - z) / 7)) ** 2
+          : 0;
+      const x = center(k) + lane * (obj.lane + gap * pull) * k,
         y = yAt(k),
         box = at(x, y, s);
       const dark = '#1b1534',
@@ -327,6 +333,22 @@ class Scenery {
     );
     const riderScale = unit * 0.93;
     const riderY = floor - ride.height * unit * 36;
+    if (ride.shield || ride.shieldFlash > 0) {
+      // The shield breaks into an expanding ring of sparks on impact.
+      const burst = ride.shield ? 0 : 1 - ride.shieldFlash / 0.65;
+      const radius = riderScale * (1 + burst);
+      const size = unit * (2 - burst);
+      for (let i = 0; i < 40; i++) {
+        const angle = (i * Math.PI) / 20 + distance * 0.08;
+        rect(
+          playerX + Math.cos(angle) * radius * 28,
+          riderY - 35 * riderScale + Math.sin(angle) * radius * 37,
+          size,
+          size,
+          i % 2 ? '#62eaff' : '#ddffff',
+        );
+      }
+    }
     if (threat && ride.height < 0.55) {
       const van = threat.type === 'van';
       const seconds = (threat.at - distance) / ride.speed;
@@ -388,7 +410,9 @@ class Scenery {
       white = '#fff4d7',
       red = '#f52436',
       shadow = '#981435';
-    const bank = ride.lastTurn ? Math.max(0, 1 - (ride.distance - ride.lastTurn.at) / 18) * ride.lastTurn.dir : 0;
+    const bank = ride.lastTurn
+      ? Math.max(0, 1 - (ride.distance - ride.lastTurn.at) / 18) * ride.lastTurn.dir
+      : 0;
     const lean = Math.max(-1, Math.min(1, ride.lane - ride.x + bank + ride.choice * 0.45));
     const phase = ride.distance * 0.85;
     const sway = Math.round(Math.sin(phase) * 1.5 + lean * 7);

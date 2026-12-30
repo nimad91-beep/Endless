@@ -110,3 +110,55 @@ test('a rider following openings and hopping barriers can keep going at top spee
   assert.ok(barriers > 10);
   assert.equal(ride.speed, 24);
 });
+
+const Shop = require('./shop');
+
+test('only affordable items can be bought, and purchases persist until equipped', () => {
+  const shop = new Shop();
+  assert.equal(shop.buy('shield'), false);
+  shop.balance = 32;
+  assert.ok(shop.buy('hop'));
+  assert.equal(shop.buy('hop'), false);
+  assert.ok(shop.buy('shield'));
+  assert.equal(shop.balance, 0);
+  const loaded = new Shop(JSON.parse(JSON.stringify(shop)));
+  const first = loaded.equip();
+  assert.ok(first.shield && first.hop);
+  const second = loaded.equip();
+  assert.ok(!second.shield && second.hop);
+  assert.ok(first.shield);
+});
+
+test('the shield absorbs one obstacle but does not rescue missed turns', () => {
+  const ride = new Ride(Math.random, { shield: true });
+  advance(ride, 55);
+  assert.equal(ride.crash, null);
+  assert.equal(ride.shield, false);
+  ride.steer(1);
+  advance(ride, 30);
+  assert.equal(ride.crash, 'van');
+
+  const missed = new Ride(Math.random, { shield: true });
+  missed.steer(-1);
+  advance(missed, 121);
+  assert.equal(missed.crash, 'missed');
+});
+
+test('the magnet reaches one lane away and double coins affects earnings only', () => {
+  const ride = new Ride(Math.random, { magnet: true, double: true });
+  ride.steer(-1);
+  advance(ride, 65);
+  assert.equal(ride.coins, 4);
+  assert.equal(ride.earnings, 8);
+  assert.equal(ride.score, 165);
+});
+
+test('long hop stays up for a full second and lands without a second jump', () => {
+  const ride = new Ride(Math.random, { hop: true });
+  ride.jump();
+  ride.update(0.85);
+  assert.ok(ride.height > 0);
+  assert.equal(ride.jump(), false);
+  ride.update(0.16);
+  assert.equal(ride.height, 0);
+});

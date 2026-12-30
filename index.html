@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="style.css" />
     <script defer src="ride.js"></script>
     <script defer src="scenery.js"></script>
+    <script defer src="shop.js"></script>
     <script defer src="game.js"></script>
   </head>
   <body>
@@ -33,6 +34,13 @@
           <div id="best">0</div>
         </div>
       </div>
+      <button id="openShop" class="badge">
+        <i class="coin"></i>
+        <div>
+          Shop
+          <div id="wallet">0</div>
+        </div>
+      </button>
       <div id="stats" class="badge" hidden>
         <div>
           Score
@@ -41,6 +49,10 @@
         <div>
           KM/H
           <div id="speed">0</div>
+        </div>
+        <div>
+          Coins
+          <div id="earned">0</div>
         </div>
       </div>
       <nav>
@@ -61,6 +73,7 @@
         </button>
       </nav>
     </header>
+    <div id="boosts" hidden></div>
     <div id="region" hidden></div>
     <aside id="turn" hidden>
       <div id="directions">
@@ -80,7 +93,16 @@
         <p>Collect coins for 25 points. Hop over barriers and cones. Steer around vans!</p>
       </section>
       <section id="results"></section>
+      <section id="store" hidden>
+        <div class="balance"><i class="coin"></i><span id="balance"></span></div>
+        <h3>Permanent</h3>
+        <div id="permanent"></div>
+        <h3>Next ride only</h3>
+        <div id="temporary"></div>
+        <div id="notice" role="status"></div>
+      </section>
       <button class="primary" id="confirm"></button>
+      <button id="shopAfter" hidden>Upgrade shop <i class="coin"></i><span></span></button>
       <button id="home">Main menu</button>
     </dialog>
   </body>

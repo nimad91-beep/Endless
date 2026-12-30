@@ -1,6 +1,11 @@
 // Distances are in metres. Lane centres are -1, 0 and 1.
 class Ride {
-  constructor(random = Math.random) {
+  constructor(random = Math.random, equipment = {}) {
+    this.hopTime = equipment.hop ? 1 : 0.8;
+    this.coinReach = equipment.magnet ? 1.05 : 0.49;
+    this.shield = Boolean(equipment.shield);
+    this.multiplier = equipment.double ? 2 : 1;
+    this.shieldFlash = 0;
     this.random = random;
     this.distance = this.lane = this.x = this.height = this.air = this.coins = 0;
     this.objects = [];
@@ -18,6 +23,10 @@ class Ride {
     this.next = this.turnAt + this.exitDistance;
     this.direction = random() < 0.5 ? -1 : 1;
     this.lastTurn = null;
+  }
+
+  get earnings() {
+    return this.coins * this.multiplier;
   }
 
   get score() {
@@ -67,7 +76,7 @@ class Ride {
 
   jump() {
     if (this.air > 0) return false;
-    this.air = 0.8;
+    this.air = this.hopTime;
     return true;
   }
 
@@ -100,7 +109,9 @@ class Ride {
     this.distance += this.speed * dt;
     this.x += Math.sign(this.lane - this.x) * Math.min(Math.abs(this.lane - this.x), dt * 6.5);
     this.air = Math.max(0, this.air - dt);
-    this.height = (1.65 * this.air * (0.8 - this.air)) / 0.16;
+    const remaining = this.air / this.hopTime;
+    this.height = 1.65 * 4 * remaining * (1 - remaining);
+    this.shieldFlash = Math.max(0, this.shieldFlash - dt);
     if (this.toTurn <= 0) this.completeTurn();
     // Reserve the approach for turning. Even the final 12 m coin trail
     // finishes before steering switches from lanes to the turn prompt.
@@ -116,12 +127,19 @@ class Ride {
     this.particles = this.particles.filter((p) => p.age < 0.42);
     for (const obj of this.objects) {
       const dz = obj.at - this.distance;
-      if (obj.taken || Math.abs(dz) > 1 || Math.abs(obj.lane - this.x) > 0.49) continue;
+      const reach = obj.type === 'coin' ? this.coinReach : 0.49;
+      if (obj.taken || Math.abs(dz) > 1 || Math.abs(obj.lane - this.x) > reach) continue;
       if (obj.type === 'coin') {
         obj.taken = true;
         this.coins++;
-        this.particles.push({ lane: obj.lane, age: 0 });
+        this.particles.push({ lane: this.x, age: 0 });
       } else if (obj.type === 'van' || this.height < 0.55) {
+        if (this.shield) {
+          this.shield = false;
+          this.shieldFlash = 0.65;
+          obj.taken = true;
+          continue;
+        }
         this.crash = obj.type;
         break;
       }
