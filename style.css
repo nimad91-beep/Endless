@@ -322,3 +322,41 @@ canvas {
     background-size: 100% 100%;
   }
 }
+#turn {
+  position: absolute;
+  top: max(16%, 4.9rem);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: min(4.5vw, 1.4rem, 7vh);
+}
+#directions {
+  display: flex;
+  gap: .45em;
+}
+#directions button {
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--gold);
+  padding: .18em .5em;
+  gap: .35em;
+}
+#directions b {
+  font-weight: normal;
+}
+#directions span {
+  font-size: 1.55em;
+  line-height: 1;
+}
+#directions .chosen {
+  background: #68ffc1;
+}
+#timer {
+  margin-top: .35em;
+  background: var(--ink);
+  padding: .08em;
+}
+#timer div {
+  height: .18em;
+  background: var(--cream);
+  transform-origin: left;
+}

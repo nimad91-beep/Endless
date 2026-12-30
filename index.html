@@ -62,13 +62,21 @@
       </nav>
     </header>
     <div id="region" hidden></div>
+    <aside id="turn" hidden>
+      <div id="directions">
+        <button id="left"><span>←</span><b></b></button>
+        <button id="right"><b></b><span>→</span></button>
+      </div>
+      <div id="timer"><div></div></div>
+    </aside>
     <dialog aria-labelledby="heading">
       <h2 id="heading"></h2>
       <section id="instructions">
-        <p><kbd>←</kbd> <kbd>→</kbd> Switch lanes</p>
+        <p><kbd>←</kbd> <kbd>→</kbd> Steer or turn</p>
         <p><kbd>↑</kbd> / <kbd>Space</kbd> Bunny hop</p>
         <p><kbd>P</kbd> Pause</p>
         <p>Swipe left or right to steer. Tap or swipe up to hop.</p>
+        <p>Follow the turn sign before the line. At a fork, pick either route. You can also tap the signs.</p>
         <p>Collect coins for 25 points. Hop over barriers and cones. Steer around vans!</p>
       </section>
       <section id="results"></section>

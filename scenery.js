@@ -67,9 +67,18 @@ class Scenery {
     const distance = ride.distance;
     const mid = W / 2 - ride.x * lane * 0.085;
     const curve = Math.sin(distance * 0.021) * Math.min(W * 0.25, H * 0.48);
-    const center = (k) => mid + curve * (1 - k) ** 2;
     const scale = (z) => 12 / (12 + z);
     const yAt = (k) => horizon + depth * k;
+    // A turn starts at the projected junction and sweeps toward the horizon.
+    // Once through, unwind the bend as the camera follows the chosen exit.
+    const exit = ride.lastTurn ? Math.max(0, 1 - (distance - ride.lastTurn.at) / 22) : 0;
+    const turnK = scale(Math.max(0, ride.toTurn));
+    const approach = Math.min(1, Math.max(0, (78 - ride.toTurn) / 30));
+    const sweep = Math.min(W * 1.18, H * 1.9);
+    const split = !ride.direction && approach > 0;
+    const center = (k, dir = ride.direction) =>
+      mid + (curve + sweep * exit ** 2 * (ride.lastTurn?.dir ?? 0)) * (1 - k) ** 2 +
+      dir * sweep * approach * turnK * Math.max(0, 1 - k / turnK) ** 1.55;
     let ctx = screen;
     function rect(x, y, w, h, color) {
       ctx.fillStyle = color;
@@ -150,19 +159,36 @@ class Scenery {
 
     // Invert the perspective projection for each scanline of road.
     for (let y = horizon + 1; y < H; y++) {
-      const k = (y - horizon) / depth,
-        half = lane * k * 1.5,
-        x = center(k);
+      const k = (y - horizon) / depth;
+      const half = lane * k * 1.5;
       const track = distance + 12 / k - 12;
       const band = Math.floor(track / 3) % 2;
-      rect(0, y, W, 1, colors.ground[Math.floor(track / 9) % 2]);
-      rect(x - half * 1.11, y, half * 2.22, 1, band ? '#f75b49' : '#fff4d5');
-      rect(x - half * 1.03, y, half * 2.06, 1, colors.road[band]);
-      for (const sign of [-1, 1]) {
-        rect(x + half * sign - half * 0.012, y, half * 0.024, 1, '#ffd85a');
-        if (track % 6 < 3) rect(x + (half * sign) / 3 - half * 0.012, y, half * 0.024, 1, '#fff0d9');
-        const stripe = noise(Math.floor(track) * sign);
-        rect(x + sign * (1.16 + stripe) * half, y, k * 11, 1, colors.ground[1 - (Math.floor(track / 9) % 2)]);
+      const ground = Math.floor(track / 9) % 2;
+      rect(0, y, W, 1, colors.ground[ground]);
+      const fork = split && k < turnK;
+      const left = center(k, fork ? -1 : ride.direction);
+      const right = fork ? center(k, 1) : left;
+      const merged = right - left < half * 2.2;
+      function strip(x, end) {
+        rect(x - half * 1.11, y, end - x + half * 2.22, 1, band ? '#f75b49' : '#fff4d5');
+        rect(x - half * 1.03, y, end - x + half * 2.06, 1, colors.road[band]);
+        for (const sign of [-1, 1]) {
+          const side = sign < 0 ? x : end;
+          rect(side + half * sign - half * 0.012, y, half * 0.024, 1, '#ffd85a');
+          if (track % 6 < 3) rect(side + half * sign / 3, y, half * 0.024, 1, '#fff0d9');
+          const stripe = noise(Math.floor(track) * sign);
+          if (!fork || merged || sign * (side - center(k)) > 0)
+            rect(side + sign * (1.16 + stripe) * half, y, k * 11, 1, colors.ground[1 - ground]);
+        }
+      }
+      if (merged) strip(left, right);
+      else {
+        strip(left, left);
+        strip(right, right);
+      }
+      if (track >= ride.turnAt && track < ride.turnAt + 0.7) {
+        for (let i = -9; i < 9; i++)
+          rect(center(k) + i * half / 9, y, half / 9 + 1, 1, i % 2 ? '#fff6db' : '#241c46');
       }
     }
 
@@ -215,7 +241,7 @@ class Scenery {
       const k = scale(z),
         s = k * unit;
       for (const sign of [-1, 1]) {
-        const x = center(k) + sign * lane * k * 1.71,
+        const x = center(k, split ? sign : ride.direction) + sign * lane * k * 1.71,
           y = yAt(k);
         const seed = noise(id * sign + 13);
         const tx = x + sign * lane * k * (0.36 + seed * 1.6);
@@ -362,7 +388,8 @@ class Scenery {
       white = '#fff4d7',
       red = '#f52436',
       shadow = '#981435';
-    const lean = Math.max(-1, Math.min(1, ride.lane - ride.x));
+    const bank = ride.lastTurn ? Math.max(0, 1 - (ride.distance - ride.lastTurn.at) / 18) * ride.lastTurn.dir : 0;
+    const lean = Math.max(-1, Math.min(1, ride.lane - ride.x + bank + ride.choice * 0.45));
     const phase = ride.distance * 0.85;
     const sway = Math.round(Math.sin(phase) * 1.5 + lean * 7);
     // Tyre, rim, seat stays and crank.

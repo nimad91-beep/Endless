@@ -73,7 +73,7 @@ function menu() {
   mode = 'menu';
   dialog.close();
   el('menu').hidden = false;
-  el('pause').hidden = el('stats').hidden = el('region').hidden = true;
+  el('turn').hidden = el('pause').hidden = el('stats').hidden = el('region').hidden = true;
 }
 
 function start() {
@@ -108,11 +108,47 @@ function finish() {
   save('best', best);
   el('best').textContent = best;
   play([233, 165, 110, 73], 0.13, 'sawtooth');
+  el('turn').hidden = true;
+  const tip = {
+    van: 'Switch lanes to avoid vans.',
+    missed: 'Missed turn! Steer when the sign appears, before the line.',
+    wrong: 'Wrong turn! Follow the arrow before the line.',
+  }[ride.crash] || 'Hop over cones and barriers.';
   el('results').innerHTML = `
     <p>${record ? 'New best!' : 'Score'} <strong>${ride.score}</strong></p>
     <p>${Math.floor(ride.distance)} m &nbsp; · &nbsp; ${ride.coins} coins &nbsp; · &nbsp; Best ${best}</p>
-    <p>${ride.crash === 'van' ? 'Switch lanes to avoid vans.' : 'Hop over cones and barriers.'}</p>`;
+    <p>${tip}</p>`;
   show('over');
+}
+
+function steer(dir) {
+  if (mode !== 'ride') return;
+  ride.steer(dir);
+  if (ride.choosing) play(ride.direction && dir !== ride.direction ? [147, 110] : [659, 988]);
+}
+el('left').onclick = () => steer(-1);
+el('right').onclick = () => steer(1);
+
+function turnSigns() {
+  const panel = el('turn');
+  if (!ride.choosing) {
+    panel.hidden = true;
+    return;
+  }
+  if (panel.hidden) {
+    panel.hidden = false;
+    play([523, 784, 523], 0.1);
+    for (const dir of [-1, 1]) {
+      const button = el(dir === -1 ? 'left' : 'right');
+      button.hidden = ride.direction === -dir;
+      button.querySelector('b').textContent = ride.direction
+        ? (dir === -1 ? 'Turn left' : 'Turn right')
+        : scene.region(ride.destination(dir));
+    }
+  }
+  el('left').classList.toggle('chosen', ride.choice === -1);
+  el('right').classList.toggle('chosen', ride.choice === 1);
+  el('timer').firstElementChild.style.transform = 'scaleX(' + Math.max(0, ride.toTurn / ride.warningDistance) + ')';
 }
 
 function frame(now) {
@@ -126,7 +162,8 @@ function frame(now) {
     dt -= step;
   }
   if (ride.coins !== before) play([880, 1320], 0.055, 'sine');
-  const current = Math.floor(ride.distance / 350);
+  turnSigns();
+  const current = ride.area;
   if (area !== current) {
     area = current;
     banner = ride.distance + ride.speed * 1.65;
@@ -176,8 +213,8 @@ document.addEventListener('keydown', (e) => {
   }
   if (!['arrowleft', 'arrowright', 'arrowup', 'a', 'd', 'w', ' ', 'p', 'escape'].includes(key)) return;
   e.preventDefault();
-  if (key === 'arrowleft' || key === 'a') ride.steer(-1);
-  if (key === 'arrowright' || key === 'd') ride.steer(1);
+  if (key === 'arrowleft' || key === 'a') steer(-1);
+  if (key === 'arrowright' || key === 'd') steer(1);
   if (['arrowup', 'w', ' '].includes(key)) hop();
   if (key === 'escape' || key === 'p') show('pause');
 });
@@ -192,6 +229,6 @@ canvas.onpointermove = canvas.onpointerup = (e) => {
     dy = e.clientY - gesture.clientY;
   if (e.type === 'pointermove' && Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
   gesture = null;
-  if (Math.abs(dx) > Math.max(18, Math.abs(dy))) ride.steer(Math.sign(dx));
+  if (Math.abs(dx) > Math.max(18, Math.abs(dy))) steer(Math.sign(dx));
   else if (dy < 18) hop();
 };

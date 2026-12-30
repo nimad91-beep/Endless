@@ -10,8 +10,14 @@ class Ride {
     this.place('cone', 0, 48);
     this.trail(1, 48);
     this.place('van', 1, 80);
-    this.trail(0, 80);
-    this.next = 110;
+    this.trail(0, 72);
+    this.area = this.turns = this.choice = 0;
+    this.turnAt = 120;
+    this.warningDistance = 34;
+    this.exitDistance = 31;
+    this.next = this.turnAt + this.exitDistance;
+    this.direction = random() < 0.5 ? -1 : 1;
+    this.lastTurn = null;
   }
 
   get score() {
@@ -24,7 +30,38 @@ class Ride {
     return 10 + this.difficulty * 14;
   }
 
+  get toTurn() {
+    return this.turnAt - this.distance;
+  }
+
+  get choosing() {
+    return this.toTurn <= this.warningDistance;
+  }
+
+  // A direction of zero marks a fork. Both exits lead to a new landscape.
+  destination(dir) {
+    return this.area + (dir === -1 ? 1 : 2);
+  }
+
+  completeTurn() {
+    if (!this.choice || (this.direction && this.choice !== this.direction)) {
+      this.crash = this.choice ? 'wrong' : 'missed';
+      return;
+    }
+    if (!this.direction) this.area = this.destination(this.choice);
+    this.lastTurn = { at: this.turnAt, dir: this.choice };
+    this.turns++;
+    this.turnAt += this.turns % 3 === 0 ? 120 : 115;
+    if (this.turns % 3 === 0) this.direction = this.random() < 0.5 ? -1 : 1;
+    else this.direction = this.turns % 3 === 1 ? -this.choice : 0;
+    this.choice = 0;
+  }
+
   steer(dir) {
+    if (this.choosing) {
+      this.choice = this.lane = dir;
+      return;
+    }
     this.lane = Math.max(-1, Math.min(1, this.lane + dir));
   }
 
@@ -64,7 +101,16 @@ class Ride {
     this.x += Math.sign(this.lane - this.x) * Math.min(Math.abs(this.lane - this.x), dt * 6.5);
     this.air = Math.max(0, this.air - dt);
     this.height = (1.65 * this.air * (0.8 - this.air)) / 0.16;
-    while (this.next < this.distance + 95) this.row();
+    if (this.toTurn <= 0) this.completeTurn();
+    // Reserve the approach for turning. Even the final 12 m coin trail
+    // finishes before steering switches from lanes to the turn prompt.
+    while (this.next < this.distance + 95 && this.next < this.turnAt) {
+      if (this.next + 12 > this.turnAt - this.warningDistance - 2) {
+        this.next = this.turnAt + this.exitDistance;
+        break;
+      }
+      this.row();
+    }
 
     for (const p of this.particles) p.age += dt;
     this.particles = this.particles.filter((p) => p.age < 0.42);
