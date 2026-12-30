@@ -1,9 +1,9 @@
 class Shop {
   static items = [
-    { id: 'hop', name: 'Long Hop', detail: 'Stay airborne 25% longer.', price: 24 },
-    { id: 'magnet', name: 'Coin Magnet', detail: 'Collect from adjacent lanes.', price: 60 },
-    { id: 'shield', name: 'Crash Shield', detail: 'Survive one obstacle hit.', price: 8, temporary: true },
-    { id: 'double', name: 'Double Coins', detail: 'Bank twice as many coins.', price: 12, temporary: true },
+    { id: 'hop', name: 'Long Hop', detail: 'Stay airborne 25% longer.', price: 72 },
+    { id: 'magnet', name: 'Coin Magnet', detail: 'Collect from adjacent lanes.', price: 180 },
+    { id: 'shield', name: 'Crash Shield', detail: 'Survive one obstacle hit.', price: 12, temporary: true },
+    { id: 'double', name: 'Double Coins', detail: 'Bank twice as many coins.', price: 20, temporary: true },
   ];
 
   constructor(saved) {

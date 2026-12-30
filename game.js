@@ -129,7 +129,7 @@ updateWallet();
 
 el('openShop').onclick = el('shopAfter').onclick = () => {
   prices();
-  el('notice').textContent = shop.balance < 8 ? 'Collect coins on the road to buy upgrades.' : '';
+  el('notice').textContent = Shop.items.every((item) => shop.balance < item.price) ? 'Collect coins on the road to buy upgrades.' : '';
   show('shop');
 };
 
@@ -154,6 +154,8 @@ function start() {
   dialog.close();
   gesture = null;
   if (mode !== 'pause') {
+    padDirection = 0;
+    padChoosing = false;
     ride = new Ride(Math.random, shop.equip());
     saveShop();
     showBoosts();
@@ -241,8 +243,30 @@ function turnSigns() {
     'scaleX(' + Math.max(0, ride.toTurn / ride.warningDistance) + ')';
 }
 
+let padDirection = 0, padJump = false, padChoosing = false;
+function readPad() {
+  let pad;
+  try {
+    pad = Array.from(navigator.getGamepads?.() ?? []).find(Boolean);
+  } catch {
+    // Embedded browsers can block gamepad access.
+    return;
+  }
+  const pressed = (i) => Boolean(pad?.buttons[i]?.pressed);
+  const x = pad?.axes[0] ?? 0;
+  // Hysteresis prevents stick jitter from changing two lanes.
+  const threshold = padDirection && Math.sign(x) === padDirection ? 0.35 : 0.6;
+  const dir = pressed(14) ? -1 : pressed(15) ? 1 : Math.abs(x) > threshold ? Math.sign(x) : 0;
+  if (dir && (dir !== padDirection || (ride.choosing && !padChoosing))) steer(dir);
+  if (pressed(0) && !padJump) hop();
+  padJump = pressed(0);
+  padDirection = dir;
+  padChoosing = ride.choosing;
+}
+
 function frame(now) {
   if (mode !== 'ride') return;
+  readPad();
   let dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
   last = now;
   const before = ride.earnings;

@@ -10,6 +10,8 @@ A three-lane cycling game built with HTML Canvas and Web Audio. Open `index.html
 | Bunny hop | Space, Up or W | Tap or swipe up |
 | Pause | P or Escape | Pause button |
 
+On a gamepad, steer and choose turns with the left stick or D-pad. Press A to hop. Release before hopping again.
+
 Earn one point per metre and 25 for each coin. Hop over cones and striped barriers, and steer around vans. Yellow arrows suggest a direction or signal a good time to jump. Coins can lead you to a safe lane, but they also speed up the ride.
 
 ## Upgrade shop
@@ -18,10 +20,10 @@ Open **Shop** beside your best score or after a ride. Each pickup adds a coin to
 
 | Upgrade | Coins | Effect |
 | --- | ---: | --- |
-| Long Hop | 24 | Permanently increases air time from 0.8 to 1 second. |
-| Coin Magnet | 60 | Permanently collects coins one lane away. |
-| Crash Shield | 8 | Absorbs the first obstacle hit on the next ride. Turns still require steering. |
-| Double Coins | 12 | Doubles wallet earnings on the next ride. Each pickup still scores 25 points. |
+| Long Hop | 72 | Permanently increases air time from 0.8 to 1 second. |
+| Coin Magnet | 180 | Permanently collects coins one lane away. |
+| Crash Shield | 12 | Absorbs the first obstacle hit on the next ride. Turns still require steering. |
+| Double Coins | 20 | Doubles wallet earnings on the next ride. Each pickup still scores 25 points. |
 
 Both temporary upgrades can be equipped together. They activate automatically when you start a fresh ride, even if you close and reopen the shop first. Pausing and resuming keeps your active upgrades.
 

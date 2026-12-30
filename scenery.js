@@ -65,20 +65,19 @@ class Scenery {
     const index = area % routes.length,
       colors = routes[index];
     const distance = ride.distance;
-    const mid = W / 2 - ride.x * lane * 0.085;
-    const curve = Math.sin(distance * 0.021) * Math.min(W * 0.25, H * 0.48);
+    const mid = W / 2;
     const scale = (z) => 12 / (12 + z);
     const yAt = (k) => horizon + depth * k;
     // A turn starts at the projected junction and sweeps toward the horizon.
     // Once through, unwind the bend as the camera follows the chosen exit.
     const exit = ride.lastTurn ? Math.max(0, 1 - (distance - ride.lastTurn.at) / 22) : 0;
     const turnK = scale(Math.max(0, ride.toTurn));
-    const approach = Math.min(1, Math.max(0, (78 - ride.toTurn) / 30));
+    const approach = Math.min(1, Math.max(0, (ride.warningDistance - ride.toTurn) / 8));
     const sweep = Math.min(W * 1.18, H * 1.9);
     const split = !ride.direction && approach > 0;
     const center = (k, dir = ride.direction) =>
       mid +
-      (curve + sweep * exit ** 2 * (ride.lastTurn?.dir ?? 0)) * (1 - k) ** 2 +
+      sweep * exit ** 2 * (ride.lastTurn?.dir ?? 0) * Math.max(0, 1 - k) ** 1.55 +
       dir * sweep * approach * turnK * Math.max(0, 1 - k / turnK) ** 1.55;
     let ctx = screen;
     function rect(x, y, w, h, color) {
@@ -92,7 +91,7 @@ class Scenery {
       }
     }
 
-    // Cache the wide panorama. Its position follows the bends in the road.
+    // Keep the panorama fixed between regions.
     if (canvas.width !== W || canvas.height !== H || this.index !== index) {
       this.index = index;
       canvas.width = W;
@@ -156,7 +155,7 @@ class Scenery {
       }
       ctx = screen;
     }
-    screen.drawImage(this.sky, Math.round(-W * 0.5 + curve * 0.45), 0);
+    screen.drawImage(this.sky, Math.round(-W * 0.5), 0);
 
     // Invert the perspective projection for each scanline of road.
     for (let y = horizon + 1; y < H; y++) {

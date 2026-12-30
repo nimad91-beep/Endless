@@ -116,7 +116,7 @@ const Shop = require('./shop');
 test('only affordable items can be bought, and purchases persist until equipped', () => {
   const shop = new Shop();
   assert.equal(shop.buy('shield'), false);
-  shop.balance = 32;
+  shop.balance = 84;
   assert.ok(shop.buy('hop'));
   assert.equal(shop.buy('hop'), false);
   assert.ok(shop.buy('shield'));
