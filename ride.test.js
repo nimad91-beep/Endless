@@ -153,12 +153,25 @@ test('the magnet reaches one lane away and double coins affects earnings only', 
   assert.equal(ride.score, 165);
 });
 
-test('long hop stays up for a full second and lands without a second jump', () => {
+test('long hop stays up for 1.1 seconds and lands without a second jump', () => {
   const ride = new Ride(Math.random, { hop: true });
   ride.jump();
-  ride.update(0.85);
+  ride.update(0.95);
   assert.ok(ride.height > 0);
   assert.equal(ride.jump(), false);
   ride.update(0.16);
   assert.equal(ride.height, 0);
+});
+
+test('early and late hops leave room to clear the whole obstacle', () => {
+  for (const type of ['cone', 'barrier']) {
+    for (const at of [1.6, 7.1]) {
+      const ride = new Ride();
+      ride.objects = [];
+      ride.place(type, 0, at);
+      ride.jump();
+      advance(ride, at + 2);
+      assert.equal(ride.crash, null);
+    }
+  }
 });

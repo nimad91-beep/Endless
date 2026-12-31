@@ -20,7 +20,7 @@ Open **Shop** beside your best score or after a ride. Each pickup adds a coin to
 
 | Upgrade | Coins | Effect |
 | --- | ---: | --- |
-| Long Hop | 72 | Permanently increases air time from 0.8 to 1 second. |
+| Long Hop | 72 | Permanently increases air time from 0.88 to 1.10 seconds. |
 | Coin Magnet | 180 | Permanently collects coins one lane away. |
 | Crash Shield | 12 | Absorbs the first obstacle hit on the next ride. Turns still require steering. |
 | Double Coins | 20 | Doubles wallet earnings on the next ride. Each pickup still scores 25 points. |
@@ -33,7 +33,7 @@ The wallet and upgrades are saved in local browser storage. Use the same browser
 
 The first turn is at 120 metres. When the yellow sign appears, steer in the indicated direction, even if you're already in that lane. The sign turns green when selected. You can change your choice until the chequered line. A missed or incorrect turn ends the ride.
 
-Every third junction is a fork. Both routes are safe, and the signs show which landscape you'll enter. The first fork, at 350 metres, leads to Coral Coast on the left or Cactus Canyon on the right. Later forks can also take you to Midnight Summit or back to Sunset Pass.
+Every third junction is a fork. Both routes are safe, and the signs show which landscape you'll enter. The first fork, at 350 metres, leads to Coral Coast on the left or Cactus Canyon on the right. Later forks lead through Midnight Summit, Aurora Ice, Lantern Vale and Spore Grove before looping back. The little dinosaurs follow you for fun and cannot hurt you.
 
 The signs appear 34 metres ahead, giving you less time to react at higher speeds. Speed and obstacle density increase with score, reaching maximum difficulty at 3,400 points. Best score and sound preference stay in the current browser.
 

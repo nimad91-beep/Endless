@@ -1,7 +1,7 @@
 // Distances are in metres. Lane centres are -1, 0 and 1.
 class Ride {
   constructor(random = Math.random, equipment = {}) {
-    this.hopTime = equipment.hop ? 1 : 0.8;
+    this.hopTime = equipment.hop ? 1.1 : 0.88;
     this.coinReach = equipment.magnet ? 1.05 : 0.49;
     this.shield = Boolean(equipment.shield);
     this.multiplier = equipment.double ? 2 : 1;
@@ -110,7 +110,7 @@ class Ride {
     this.x += Math.sign(this.lane - this.x) * Math.min(Math.abs(this.lane - this.x), dt * 6.5);
     this.air = Math.max(0, this.air - dt);
     const remaining = this.air / this.hopTime;
-    this.height = 1.65 * 4 * remaining * (1 - remaining);
+    this.height = 1.85 * 4 * remaining * (1 - remaining);
     this.shieldFlash = Math.max(0, this.shieldFlash - dt);
     if (this.toTurn <= 0) this.completeTurn();
     // Reserve the approach for turning. Even the final 12 m coin trail
@@ -133,7 +133,7 @@ class Ride {
         obj.taken = true;
         this.coins++;
         this.particles.push({ lane: this.x, age: 0 });
-      } else if (obj.type === 'van' || this.height < 0.55) {
+      } else if (obj.type === 'van' || this.height < 0.38) {
         if (this.shield) {
           this.shield = false;
           this.shieldFlash = 0.65;

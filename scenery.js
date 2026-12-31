@@ -40,6 +40,36 @@ const routes = [
     road: ['#232349', '#2d2952'],
     tree: ['#121332', '#2d275e', '#9f8afc'],
   },
+  {
+    name: 'Aurora Ice',
+    sky: ['#131945', '#1d488a', '#23d6c6', '#d2fff3'],
+    sun: '#eeffff',
+    ridges: ['#86dcf4', '#468ccc', '#274b99'],
+    light: '#cfffff',
+    ground: ['#abebff', '#81c8ed'],
+    road: ['#243f68', '#294a7f'],
+    tree: ['#1a3068', '#448dea', '#bfffff'],
+  },
+  {
+    name: 'Lantern Vale',
+    sky: ['#552258', '#d74568', '#ff9b62', '#ffe8ac'],
+    sun: '#fff2b0',
+    ridges: ['#d66a70', '#923769', '#502351'],
+    light: '#ffcb8a',
+    ground: ['#8c3057', '#b93d5c'],
+    road: ['#342241', '#412848'],
+    tree: ['#281733', '#e73c42', '#ffdd71'],
+  },
+  {
+    name: 'Spore Grove',
+    sky: ['#162340', '#17635e', '#65cb87', '#fffab5'],
+    sun: '#fffdbe',
+    ridges: ['#5bb58e', '#308375', '#16495d'],
+    light: '#c7ff9a',
+    ground: ['#216557', '#348869'],
+    road: ['#23344a', '#293f53'],
+    tree: ['#271c4b', '#fc577a', '#fff6bd'],
+  },
 ];
 const noise = (n) => Math.abs(Math.sin(n * 71.37 + 3) * 13579.123) % 1;
 
@@ -103,9 +133,17 @@ class Scenery {
       const gradient = ctx.createLinearGradient(0, 0, 0, horizon);
       colors.sky.forEach((c, i) => gradient.addColorStop(i / 3, c));
       rect(0, 0, W * 2, horizon + 1, gradient);
+      if (index === 4) {
+        for (let x = 0; x < W * 2; x++) {
+          const y = horizon * (0.34 + 0.11 * Math.sin(x / 30) + 0.06 * Math.sin(x / 14));
+          const h = horizon * (0.15 + 0.1 * noise(x) + 0.08 * Math.cos(x / 22));
+          rect(x, y - h, 1, h, '#50ffca55');
+          rect(x, y - h / 3, 1, h / 3, '#8affcb77');
+        }
+      }
       const sunX = W * 1.12;
       oval(sunX, horizon * 0.55, H * 0.092, H * 0.092, colors.sun);
-      if (index === 3) {
+      if (index === 3 || index === 4) {
         for (let i = 0; i < W; i++) rect(noise(i) * W * 2, noise(i + 9) * horizon * 0.7, 1, 1, '#ffffffaa');
       }
       for (let i = 0; i < 36; i++) {
@@ -153,6 +191,32 @@ class Scenery {
           );
         }
       }
+      if (index === 5) {
+        // Stepped pagoda roofs on the far shore.
+        for (const fraction of [0.69, 1.31]) {
+          const x = fraction * W;
+          const base = horizon * 0.91;
+          const u = horizon / 110;
+          for (let i = 0; i < 4; i++) {
+            const y = base - i * 11 * u;
+            const r = 13 - i * 2;
+            rect(x - r * u, y - 11 * u, r * 2 * u, 12 * u, colors.tree[0]);
+            for (let j = -1; j <= 1; j++) rect(x + (j * 4 - 1) * u, y - 6 * u, 2 * u, 4 * u, colors.sun);
+            for (let j = 0; j < 5; j++) {
+              const w = (r + 6 - j * 2) * u;
+              rect(x - w, y - (9 + j) * u, 2 * w, 2 * u, colors.tree[0]);
+            }
+          }
+          rect(x - u, base - 57 * u, 2 * u, 12 * u, colors.tree[0]);
+        }
+      }
+      if (index === 6) {
+        for (let i = 0; i < W / 3; i++) {
+          const x = noise(i) * W * 2, y = noise(i + 5) * horizon;
+          oval(x, y, 3, 3, '#edff7233');
+          rect(x, y, 1, 1, '#ffff99');
+        }
+      }
       ctx = screen;
     }
     screen.drawImage(this.sky, Math.round(-W * 0.5), 0);
@@ -195,7 +259,37 @@ class Scenery {
     function tree(x, y, s, kind) {
       const [dark, light, edge] = colors.tree;
       const box = (a, b, w, h, c) => rect(x + a * s, y - b * s, w * s, h * s, c);
-      if (index === 2) {
+      if (index === 4) {
+        for (const offset of [-16, 15, 0]) {
+          const h = offset ? 52 : 98;
+          for (let i = 0; i < 10; i++) {
+            const w = 12 - Math.max(0, i - 5) * 2.5;
+            box(offset - w, h * (i + 1) / 10, w * 2, h / 10 + 1, dark);
+            box(offset - w, h * (i + 1) / 10, w, h / 10 + 1, light);
+            box(offset - w, h * (i + 1) / 10, 2, h / 10 + 1, edge);
+          }
+        }
+      } else if (index === 5) {
+        box(-3, 94, 6, 94, dark);
+        box(-25, 94, 50, 5, dark);
+        for (const a of [-15, 15]) {
+          box(a - 1, 90, 2, 45, dark);
+          box(a - 6, 82, 12, 31, dark);
+          box(a - 10, 78, 20, 23, light);
+          box(a - 6, 78, 10, 23, '#ff882f');
+          box(a - 4, 76, 5, 19, edge);
+          box(a - 2, 51, 4, 8, edge);
+        }
+      } else if (index === 6) {
+        box(-8, 60, 16, 60, dark);
+        box(-6, 54, 9, 54, edge);
+        for (let i = 0; i < 12; i++) {
+          const w = Math.sqrt(144 - i * i) * 3;
+          box(-w, 54 + i * 3, 2 * w, 4, i < 2 ? dark : light);
+          box(-w, 54 + i * 3, 4, 4, edge);
+        }
+        for (const a of [-18, 0, 18]) box(a - 4, a ? 71 : 82, 8, 7, edge);
+      } else if (index === 2) {
         box(-5, 87, 10, 87, dark);
         box(-5, 86, 3, 82, light);
         for (const side of [-1, 1]) {
@@ -259,6 +353,7 @@ class Scenery {
       return (a, b, w, h, c) => rect(x + a * s, y + b * s, w * s, h * s, c);
     }
     function object(obj) {
+      if (obj.at < distance - 4) return; // Behind the camera’s visible road.
       const z = obj.at - distance,
         k = scale(z),
         s = k * unit;
@@ -348,10 +443,10 @@ class Scenery {
         );
       }
     }
-    if (threat && ride.height < 0.55) {
+    if (threat && ride.height < 0.38) {
       const van = threat.type === 'van';
       const seconds = (threat.at - distance) / ride.speed;
-      if ((van && seconds < 0.95) || (!van && seconds < 0.61)) {
+      if ((van && seconds < 0.95) || (!van && seconds < 0.70)) {
         const cue = at(playerX, riderY - riderScale * 90, riderScale);
         const row = items.filter((o) => o.at === threat.at && o.type !== 'coin');
         const openings = [-1, 0, 1].filter((l) => !row.some((o) => o.lane === l));
@@ -389,6 +484,20 @@ class Scenery {
       this.cyclist(at(playerX, riderY, riderScale), ride);
     }
     for (const obj of items) if (obj.at < distance && (obj.type === 'van' || !ride.air)) object(obj);
+    // The pack trails the back tyre. Keep its feet inside the bottom margin.
+    const size = Math.min(H / 270, W / 235);
+    const packX = mid + ride.x * lane * 0.39;
+    for (const rank of [0, 1]) {
+      for (const side of [-1, 1]) {
+        const phase = distance * 1.28 + rank * 2.2 + side;
+        const spread = (rank ? 78 : 37) + 4 * Math.sin(phase / 5);
+        const x = packX + side * spread * size;
+        const y = H - size * (rank ? 4 : 11) + 2 * size * Math.cos(phase / 4);
+        const scale = size * (rank ? 1.2 : 1);
+        oval(x, y, scale * 12, scale * 2, '#14112780');
+        this.hatchling(at(x, y, scale), side, phase, rank);
+      }
+    }
     for (const p of ride.particles) {
       for (let i = 0; i < 10; i++) {
         const a = (i * Math.PI) / 5,
@@ -402,6 +511,50 @@ class Scenery {
         );
       }
     }
+  }
+
+  hatchling(box, side, phase, rank) {
+    const ink = '#171430';
+    const skin = rank ? '#54dca0' : '#a9ea55';
+    const shade = rank ? '#208572' : '#46965b';
+    const step = Math.sin(phase);
+    const bob = Math.round(2 * Math.abs(step));
+    // Mirror each runner so the snouts point inward and the tails fan out.
+    const draw = (x, y, w, h, color) => box(side < 0 ? x : -x - w, -y - bob, w, h, color);
+    for (const foot of [-1, 1]) {
+      const lift = Math.round(Math.max(0, foot * step) * 4);
+      const x = foot * 4 - 3;
+      draw(x, 9 + lift, 6, 9, ink);
+      draw(x + 1, 8 + lift, 4, 6, shade);
+      draw(x + 1, 3 + lift, 4, 2, '#ffe29b');
+    }
+    // Haunches, swinging tail and contrasting dorsal plates.
+    draw(-8, 15, 16, 10, ink);
+    draw(-7, 14, 14, 8, shade);
+    draw(-5, 15, 11, 6, skin);
+    for (let i = 0; i < 5; i++) {
+      const y = Math.round(12 - i + (2 + 2 * Math.cos(phase)) * (i / 4) ** 2);
+      draw(-7 - i * 2, y, 5, 8 - i, ink);
+      draw(-6 - i * 2, y - 1, 4, 6 - i, skin);
+      if (i < 3) draw(-6 - i * 2, y + 2, 2, 3, '#ff9644');
+    }
+    draw(-2, 20, 10, 10, ink);
+    draw(-1, 19, 8, 9, skin);
+    draw(6, 14, 5, 3, ink);
+    draw(6, 14, 4, 2, skin);
+    draw(-5, 24, 4, 6, '#ff6845');
+    draw(-1, 27, 4, 5, '#ffae49');
+    draw(-4, 24, 14, 9, ink);
+    draw(-2, 25, 10, 11, ink);
+    draw(7, 21, 8, 7, ink);
+    draw(-3, 23, 12, 7, skin);
+    draw(-1, 24, 8, 2, '#e1ff95');
+    draw(7, 20, 7, 4, skin);
+    draw(12, 20, 1, 1, ink);
+    draw(6, 16, 7, 2, '#fff0a7');
+    draw(3, 23, 5, 5, '#ffffff');
+    draw(5, 22, 3, 4, ink);
+    draw(-2, 19, 3, 2, shade);
   }
 
   cyclist(box, ride) {
